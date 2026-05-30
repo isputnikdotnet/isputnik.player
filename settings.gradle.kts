@@ -33,6 +33,7 @@ include(":core:data")
 include(":core:domain")
 
 // ── Features ──────────────────────────────────────────────────────────────────
+include(":feature:home")
 include(":feature:player")
 include(":feature:library")
 include(":feature:bookmarks")

@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base theme — Compose handles all visual theming; this is just for
-         the window background and splash screen anchor. -->
     <style name="Theme.Laika" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@android:color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
-    <!-- Splash screen theme — references the windowSplashScreen* attributes -->
-    <style name="Theme.Laika.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#060E15</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
-        <item name="postSplashScreenTheme">@style/Theme.Laika</item>
-    </style>
 </resources>
