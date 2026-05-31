@@ -1,14 +1,14 @@
 package net.isputnik.laika.feature.bookmarks
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -17,37 +17,29 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import net.isputnik.laika.core.ui.component.BookCover
-
-/** A placeholder bookmark item until the bookmark repository is wired up. */
-private data class SampleBookmark(
-    val id: String,
-    val label: String,
-    val bookTitle: String,
-    val timestamp: String,
-    val createdAt: String,
-)
-
-private val sampleBookmarks = listOf(
-    SampleBookmark("b1", "The reveal", "Project Hail Mary", "6h 58m", "Today"),
-    SampleBookmark("b2", "Astrophage explained", "Project Hail Mary", "2h 14m", "Yesterday"),
-    SampleBookmark("b3", "Dark forest theory", "The Three-Body Problem", "9h 03m", "May 28"),
-)
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun BookmarksScreen(
-    onBookmarkClick: (String) -> Unit = {},
+    onOpenPlayer: (bookId: String, fileId: String, positionMs: Long) -> Unit = { _, _, _ -> },
+    viewModel: BookmarksViewModel = hiltViewModel(),
 ) {
-    if (sampleBookmarks.isEmpty()) {
+    val groups by viewModel.groups.collectAsStateWithLifecycle()
+
+    if (groups.isEmpty()) {
         EmptyBookmarks()
         return
     }
@@ -67,27 +59,40 @@ fun BookmarksScreen(
                     .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
             )
         }
-        items(sampleBookmarks, key = { it.id }) { bookmark ->
-            BookmarkRow(bookmark = bookmark, onClick = { onBookmarkClick(bookmark.id) })
+        groups.forEach { group ->
+            item(key = "header-${group.bookTitle}") {
+                Text(
+                    text = group.bookTitle,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+                )
+            }
+            items(group.items, key = { it.id }) { bookmark ->
+                BookmarkRow(
+                    bookmark = bookmark,
+                    onClick = { onOpenPlayer(bookmark.bookId, bookmark.fileId, bookmark.positionMs) },
+                    onDelete = { viewModel.delete(bookmark.id) },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun BookmarkRow(bookmark: SampleBookmark, onClick: () -> Unit) {
+private fun BookmarkRow(
+    bookmark: BookmarkUi,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .clickable(onClick = onClick)
+            .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BookCover(
-            title = bookmark.bookTitle,
-            coverUrl = null,
-            modifier = Modifier.size(48.dp),
-            cornerRadius = 8,
-        )
-        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = bookmark.label,
@@ -98,25 +103,16 @@ private fun BookmarkRow(bookmark: SampleBookmark, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = bookmark.bookTitle,
+                text = bookmark.positionLabel,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = bookmark.timestamp,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-            )
-            Text(
-                text = bookmark.createdAt,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        IconButton(onClick = onDelete) {
+            Icon(
+                imageVector = Icons.Outlined.DeleteOutline,
+                contentDescription = "Delete bookmark",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -128,6 +124,7 @@ private fun EmptyBookmarks() {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 40.dp),
         ) {
             Icon(
                 imageVector = Icons.Outlined.BookmarkBorder,
@@ -141,11 +138,11 @@ private fun EmptyBookmarks() {
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Tap the bookmark button while listening to save a spot.",
+                text = "Tap the bookmark button while listening to save your spot.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(0.dp))
+            Spacer(Modifier.width(0.dp))
         }
     }
 }

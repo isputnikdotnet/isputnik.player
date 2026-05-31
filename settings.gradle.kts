@@ -22,7 +22,7 @@ dependencyResolutionManagement {
 
 }
 
-rootProject.name = "iSputnikLaika"
+rootProject.name = "iSputnikPlayer"
 
 // ── Application ───────────────────────────────────────────────────────────────
 include(":app")

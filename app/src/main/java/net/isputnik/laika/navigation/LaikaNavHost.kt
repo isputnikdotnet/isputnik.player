@@ -1,5 +1,6 @@
 package net.isputnik.laika.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
@@ -19,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -29,8 +32,15 @@ import net.isputnik.laika.feature.bookmarks.BookmarksRoute
 import net.isputnik.laika.feature.bookmarks.bookmarksScreen
 import net.isputnik.laika.feature.home.HomeRoute
 import net.isputnik.laika.feature.home.homeScreen
+import net.isputnik.laika.feature.library.LibraryManageRoute
 import net.isputnik.laika.feature.library.LibraryRoute
+import net.isputnik.laika.feature.library.libraryManageScreen
 import net.isputnik.laika.feature.library.libraryScreen
+import net.isputnik.laika.feature.player.PlayerRoute
+import net.isputnik.laika.feature.player.navigateToPlayer
+import net.isputnik.laika.feature.player.playerScreen
+import net.isputnik.laika.playback.MiniPlayer
+import net.isputnik.laika.playback.PlaybackViewModel
 import net.isputnik.laika.feature.settings.SettingsRoute
 import net.isputnik.laika.feature.settings.settingsScreen
 
@@ -85,8 +95,21 @@ fun LaikaNavHost(
             modifier = Modifier.padding(innerPadding),
         ) {
             homeScreen()
-            libraryScreen()
-            bookmarksScreen()
+            libraryScreen(
+                onBookClick = { bookId -> navController.navigateToPlayer(bookId) },
+                onManageClick = { navController.navigate(LibraryManageRoute) },
+            )
+            libraryManageScreen(
+                onBack = { navController.popBackStack() },
+            )
+            playerScreen(
+                onBack = { navController.popBackStack() },
+            )
+            bookmarksScreen(
+                onOpenPlayer = { bookId, fileId, positionMs ->
+                    navController.navigateToPlayer(bookId, fileId, positionMs)
+                },
+            )
             settingsScreen()
         }
     }
@@ -97,11 +120,36 @@ private fun LaikaBottomBar(navController: NavHostController) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
+    // Full-screen player: no mini-player and no bottom navigation.
+    if (currentDestination?.route?.startsWith(PlayerRoute) == true) return
+
+    Column {
+        val playbackViewModel: PlaybackViewModel = hiltViewModel()
+        val playback by playbackViewModel.state.collectAsStateWithLifecycle()
+        if (playback.isActive) {
+            MiniPlayer(
+                state = playback,
+                onPlayPause = playbackViewModel::playPause,
+                onClick = { playback.bookId?.let { navController.navigateToPlayer(it) } },
+            )
+        }
+        LaikaNavigationBar(navController, currentDestination)
+    }
+}
+
+@Composable
+private fun LaikaNavigationBar(
+    navController: NavHostController,
+    currentDestination: androidx.navigation.NavDestination?,
+) {
     NavigationBar {
         TopLevelDestination.entries.forEach { destination ->
             val selected = currentDestination
                 ?.hierarchy
-                ?.any { it.route == destination.route } == true
+                ?.any {
+                    it.route == destination.route ||
+                        it.route?.startsWith("${destination.route}/") == true
+                } == true
 
             NavigationBarItem(
                 selected = selected,
